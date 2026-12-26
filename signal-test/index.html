@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; media-src blob:; img-src data:;">
+<title>Tough Crowd: signal test</title>
+<style>
+  body { margin: 0; padding: 24px; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; background: #17131f; color: #f4eefc; }
+  h1 { margin: 0 0 4px; font-size: 24px; } p { margin: 4px 0; color: #c9bfd9; }
+  main { display: grid; grid-template-columns: 420px 1fr; gap: 24px; margin-top: 16px; }
+  video { width: 100%; border-radius: 12px; background: #000; transform: scaleX(-1); aspect-ratio: 16/9; }
+  #cue { font-size: 34px; font-weight: 700; line-height: 1.2; min-height: 84px; }
+  #count { font-size: 20px; color: #ffcf5c; min-height: 30px; }
+  button { font: inherit; font-weight: 600; padding: 10px 20px; border: 0; border-radius: 8px; background: #ffcf5c; color: #17131f; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; } button:focus-visible { outline: 3px solid #fff; }
+  .row { display: grid; grid-template-columns: 110px 1fr 70px; gap: 10px; align-items: center; margin: 8px 0; }
+  .bar { height: 12px; background: #2d2639; border-radius: 6px; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: #ffcf5c; }
+  select { font: inherit; width: 100%; padding: 8px; margin: 4px 0 8px; border-radius: 8px; background: #2d2639; color: #f4eefc; border: 1px solid #564a6b; }
+  #phone { background: #221c2d; border-radius: 12px; padding: 12px 16px; margin: 8px 0; } #phone[hidden] { display: none; }
+  #phone img { display: block; width: 200px; margin: 8px 0; border-radius: 8px; } #link { word-break: break-all; user-select: all; font-size: 13px; }
+  #error { color: #ff9c9c; } pre { white-space: pre-wrap; background: #221c2d; padding: 12px; border-radius: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Signal test</h1>
+  <p>Takes about a minute. Your camera turns on only after you press Start, and off when the test ends. A phone camera stays on until you stop it on the phone or close this window.</p>
+  <p>Video is processed on this computer and never saved. The result file holds only scores and timings. SDK telemetry is off.</p>
+  <main>
+    <section>
+      <label for="camera">Camera</label>
+      <select id="camera"></select>
+      <video id="preview" autoplay playsinline muted></video>
+      <p id="hint" role="status">Sit facing a light, with your face in the middle.</p>
+      <div id="phone" hidden>
+        <p id="phone-status" role="status"></p>
+        <div id="phone-how">
+          <p>Scan this with your phone's camera, or type the link. Both devices must be on the same Wi-Fi.</p>
+          <img id="qr" alt="QR code with the link below">
+          <div id="link"></div>
+          <p>The phone will warn that the connection is not private, because this app made its own certificate. Check that the address matches the link above, then continue (Safari: Show Details, visit this website).</p>
+        </div>
+      </div>
+      <button id="start">Start</button> <button id="stop" disabled>Stop</button>
+      <p id="error" role="alert"></p>
+    </section>
+    <section>
+      <div id="cue" aria-live="assertive">Ready when you are</div>
+      <div id="count"></div>
+      <div class="row"><span>Smile</span><div class="bar"><i id="b-happy"></i></div><span id="v-happy">-</span></div>
+      <div class="row"><span>Talking</span><div class="bar"><i id="b-talk"></i></div><span id="v-talk">-</span></div>
+      <div class="row"><span>Head turn</span><div class="bar"><i id="b-turn"></i></div><span id="v-turn">-</span></div>
+      <p>Strongest expression: <strong id="v-top">-</strong></p>
+      <pre id="result" hidden></pre>
+    </section>
+  </main>
+  <script src="../dist/signal-test.js"></script>
+</body>
+</html>

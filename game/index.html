@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; media-src blob:; img-src data:;">
+<title>Tough Crowd</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="welcome">
+  <svg id="stage" role="img" aria-label="Gus, a nervous cartoon comedian, on a small club stage"></svg>
+
+  <div id="hud">
+    <div class="tag"><span id="counter">Sound check</span> <span id="laughs">Laughs: 0</span></div>
+    <div id="nerve" class="tag"><label>Gus's confidence</label><div class="bar"><i id="conf"></i></div></div>
+  </div>
+  <div id="caption" aria-live="polite"><span id="line"></span></div>
+  <div id="you">
+    <div id="you-video"><video id="preview" autoplay playsinline muted></video><span id="no-camera">No camera</span></div>
+    <div id="you-mood" data-mood="still"><b id="mood-text">Straight face</b><div class="bar"><i id="smile"></i><em id="mark"></em></div></div>
+    <p id="hint" role="status"></p>
+  </div>
+  <div id="pads" role="group" aria-label="Pretend to react">
+    <button data-mood="laugh"><kbd>1</kbd> Laugh</button><button data-mood="smile"><kbd>2</kbd> Smile</button>
+    <button data-mood="away"><kbd>3</kbd> Look away</button><button data-mood="gone"><kbd>4</kbd> Leave</button>
+  </div>
+  <div id="float" aria-hidden="true"></div>
+  <button id="end" class="plain">End show</button>
+
+  <main id="welcome" class="panel">
+    <h1>Tough Crowd</h1>
+    <p class="lead">Gus is a very nervous comedian. Tonight you are his whole audience, and he can see your face.</p>
+    <ul class="how">
+      <li><b>Laugh or smile</b> and he gets braver, and tells more jokes like that one.</li>
+      <li><b>Keep a straight face</b> and he falls apart.</li>
+      <li><b>Look away or leave</b> and he will try to win you back.</li>
+    </ul>
+    <div class="actions"><button id="to-camera">Play with my camera</button><button id="to-practice" class="plain">Try it without a camera</button></div>
+  </main>
+
+  <main id="consent" class="panel" hidden>
+    <h2>Before Gus can see you</h2>
+    <ul class="facts">
+      <li>A webcam is on <b>only while you play</b>. A phone camera stays on until you press Finish, or Stop on the phone. The microphone is never used.</li>
+      <li>Presage's software reads your face <b>on this computer</b>: smile, head position, and whether you are there. The video is not saved.</li>
+      <li>We ask for face readings only. No pulse, breathing or other health readings. Telemetry is off.</li>
+      <li>The game keeps the readings in memory for a few seconds, and saves no file. Then they are gone.</li>
+      <li>The app does contact Presage, to check the key and usage and to download its face model.</li>
+    </ul>
+    <div class="actions"><button id="agree">I agree, set up my camera</button><button id="disagree" class="plain">No, go back</button></div>
+  </main>
+
+  <main id="setup" class="panel wide" hidden>
+    <h2>Take your seat</h2>
+    <div class="cols">
+      <div>
+        <label for="camera">Camera</label>
+        <select id="camera"></select>
+        <div id="phone" hidden>
+          <p id="phone-status" role="status"></p>
+          <div id="phone-how">
+            <img id="qr" alt="QR code with the link below">
+            <div><p>Scan this with a phone on the same Wi-Fi, or type the link:</p><div id="link"></div>
+            <p class="small">The phone warns that the connection is not private, because this app made its own certificate. Check that the address matches, then continue (Safari: Show Details, visit this website).</p></div>
+          </div>
+        </div>
+        <ul class="small" id="tips"><li>Face a light, with your face in the middle of the picture.</li><li id="phone-tip" hidden>Stand the phone right next to this screen, upright or sideways, with your whole face in its picture. Then look at the screen, not the phone.</li></ul>
+      </div>
+      <div>
+        <fieldset><legend>Length</legend>
+          <label><input type="radio" name="length" value="4" checked> Short: 4 jokes, about 1.5 minutes</label>
+          <label><input type="radio" name="length" value="8"> Full: 8 jokes, about 2 to 3 minutes</label></fieldset>
+        <label><input type="checkbox" id="voice" checked> Gus speaks out loud</label>
+        <label><input type="checkbox" id="show-me" checked> Show my video in the corner</label>
+      </div>
+    </div>
+    <p id="error" role="alert"></p>
+    <div class="actions"><button id="play">Start the show</button><button id="back" class="plain">Back</button></div>
+  </main>
+
+  <main id="review" class="panel paper" hidden>
+    <p class="mast">The Morning Heckler</p>
+    <h2 id="headline"></h2>
+    <p id="stars"></p>
+    <p id="best"></p>
+    <dl id="numbers"></dl>
+    <p id="verdict"></p>
+    <div class="actions"><button id="again">Another show</button><button id="home" class="plain">Finish</button></div>
+  </main>
+  <script src="../dist/game.js"></script>
+</body>
+</html>

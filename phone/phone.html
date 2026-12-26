@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tough Crowd: phone camera</title>
+<style>
+  body { margin: 0; padding: 20px max(20px, env(safe-area-inset-left)); font: 17px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; background: #17131f; color: #f4eefc; }
+  h1 { font-size: 24px; margin: 0 0 6px; } p { color: #c9bfd9; margin: 6px 0; }
+  video { width: 100%; max-height: 55vh; border-radius: 12px; background: #000; transform: scaleX(-1); object-fit: contain; }
+  button { font: inherit; font-weight: 600; padding: 12px 22px; margin: 12px 8px 0 0; border: 0; border-radius: 10px; background: #ffcf5c; color: #17131f; }
+  button:disabled { opacity: .4; } #status { font-weight: 600; color: #ffcf5c; }
+  #show { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 12px max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left)); background: rgba(23, 19, 31, .62); --c: #f4eefc; }
+  #show[hidden] { display: none; } #show.ready { --c: #ffcf5c; } #show.now { --c: #7df0a0; box-shadow: inset 0 0 0 10px #7df0a0; }
+  #phase { font-size: 22px; font-weight: 700; color: var(--c); } #text { font-size: clamp(38px, 11vmin, 64px); font-weight: 800; line-height: 1.12; }
+  #left { font-size: clamp(56px, 20vmin, 120px); font-weight: 800; line-height: 1.1; color: var(--c); min-height: 1.1em; }
+  #hint { color: #ffb3b3; font-weight: 600; min-height: 1.5em; margin: 0; } #practice { margin: 0; font-size: 15px; }
+  body.live #start, body.live #stop { visibility: hidden; }
+  body.live video { position: fixed; inset: 0; width: 100%; height: 100%; max-height: none; border-radius: 0; }
+  #quit { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); margin: 0; padding: 8px 16px; background: #3a3148; color: #f4eefc; }
+</style>
+</head>
+<body>
+  <h1>Use this phone as the camera</h1>
+  <p>Video goes straight to your computer over your Wi-Fi. It is not recorded, and the microphone stays off.</p>
+  <p id="status" role="status">Tap Start camera, then allow the camera.</p>
+  <video id="v" autoplay playsinline muted></video>
+  <button id="start">Start camera</button><button id="stop" disabled>Stop</button>
+  <p>Stand the phone upright or sideways, at eye level, with your face in the picture. Keep this page open.</p>
+  <p>The steps appear here in large text and are read aloud. Turn silent mode off and the volume up.</p>
+  <div id="show" hidden>
+    <div id="phase"></div><div id="text"></div><div id="left"></div>
+    <p id="hint"></p><p id="practice"></p>
+    <button id="quit">Stop</button>
+  </div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const say = (t) => { $('status').textContent = t; };
+  let pc = null, stream = null, lock = null;
+
+  let sound = null, hideTimer = 0;
+
+  // iPhones only allow sound that was first started by a tap.
+  function unlockSound() {
+    try {
+      sound = sound || new (window.AudioContext || window.webkitAudioContext)();
+      sound.resume();
+      speak('Sound is on');
+    } catch { /* the text still works */ }
+  }
+  function speak(text) {
+    if (!text || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    speechSynthesis.speak(u);
+  }
+  function beep() {
+    if (!sound) return;
+    const osc = sound.createOscillator(), gain = sound.createGain();
+    gain.gain.value = 0.2;
+    osc.frequency.value = 660;
+    osc.connect(gain).connect(sound.destination);
+    osc.start();
+    osc.stop(sound.currentTime + 0.18);
+  }
+  function hideSteps() {
+    clearTimeout(hideTimer);
+    $('show').hidden = true;
+    $('hint').textContent = '';
+    document.body.classList.remove('live');
+  }
+  // Instructions from the computer, sent over the same direct connection as the video.
+  function onMessage(e) {
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'hint') { $('hint').textContent = m.text || ''; return; }
+    if (m.type !== 'cue') return;
+    clearTimeout(hideTimer);
+    const names = { ready: 'GET READY', now: 'NOW' };
+    $('show').hidden = false;
+    $('show').className = names[m.phase] ? m.phase : '';
+    document.body.classList.add('live');
+    $('phase').textContent = [names[m.phase], m.step && 'step ' + m.step].filter(Boolean).join(' · ');
+    $('text').textContent = m.text;
+    $('left').textContent = m.left || '';
+    $('practice').textContent = m.practice ? 'Practice: made-up scores, no credits used' : '';
+    if (m.say) { if (m.phase === 'now') beep(); speak(m.say); }
+    if (m.phase === 'end') { $('hint').textContent = ''; hideTimer = setTimeout(hideSteps, 6000); }
+  }
+
+  function stop(message) {
+    hideSteps();
+    if (pc) { pc.onconnectionstatechange = null; pc.close(); }
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    if (lock) lock.release().catch(() => {});
+    pc = stream = lock = null;
+    $('v').srcObject = null;
+    $('start').disabled = false;
+    $('stop').disabled = true;
+    say(message);
+  }
+
+  async function start() {
+    $('start').disabled = true;
+    $('stop').disabled = false;
+    try {
+      if (!navigator.mediaDevices) throw new Error('This browser does not allow the camera here. Open the link in Safari.');
+      say('Waiting for the camera...');
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+      $('v').srcObject = stream;
+      const track = stream.getVideoTracks()[0];
+      track.contentHint = 'motion';
+      track.onended = () => stop('The camera stopped. Tap Start camera to try again.');
+      say('Connecting to the computer...');
+      const mine = pc = new RTCPeerConnection();
+      mine.onconnectionstatechange = () => {
+        if (mine.connectionState === 'connected') say('Connected. Press Start on the computer, then watch this screen.');
+        if (mine.connectionState === 'failed') stop('Could not reach the computer. Check that both are on the same Wi-Fi.');
+        if (mine.connectionState === 'disconnected') say('Connection interrupted...');
+      };
+      mine.createDataChannel('steps').onmessage = onMessage;
+      const sender = mine.addTrack(track, stream);
+      await mine.setLocalDescription(await mine.createOffer());
+      await new Promise((resolve) => {
+        if (mine.iceGatheringState === 'complete') return resolve();
+        const t = setTimeout(resolve, 2500);
+        mine.onicegatheringstatechange = () => { if (mine.iceGatheringState === 'complete') { clearTimeout(t); resolve(); } };
+      });
+      const res = await fetch('offer', { method: 'POST', body: mine.localDescription.sdp });
+      if (!res.ok) throw new Error(await res.text());
+      await mine.setRemoteDescription({ type: 'answer', sdp: await res.text() });
+      // Frame rate matters more than sharpness: the face reader needs 25 to 30 frames a second.
+      const p = sender.getParameters();
+      p.degradationPreference = 'maintain-framerate';
+      if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 1800000; p.encodings[0].maxFramerate = 30; }
+      await sender.setParameters(p).catch(() => {});
+      if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen').catch(() => null);
+    } catch (e) {
+      stop(e.name === 'NotAllowedError' ? 'The camera was not allowed. Reload this page and choose Allow.' : e.message);
+    }
+  }
+  $('start').onclick = () => { unlockSound(); start(); };
+  $('quit').onclick = () => stop('Camera is off.');
+  $('stop').onclick = () => stop('Camera is off.');
+</script>
+</body>
+</html>

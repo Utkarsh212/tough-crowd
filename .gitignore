@@ -1,0 +1,17 @@
+node_modules/
+dist/
+
+# Keys and personal data
+.env
+.env.*
+!.env.example
+config.local.json
+signal-logs/
+*.mp4
+*.webm
+
+# Private working notes
+context_doc/
+CLAUDE.md
+.claude/
+.vscode/
