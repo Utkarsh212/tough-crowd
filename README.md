@@ -9,7 +9,7 @@ You are the whole audience of a very nervous cartoon comedian, and he can see yo
 | Look away | Stops the joke, wins you back, starts it again |
 | Leave | Performs for your chair, and ends the show if you stay away |
 
-**[Watch the demo (1 min 44 s)](https://youtu.be/PWVs9ape8-0)**
+**[Watch the demo (1 min 44 s)](https://youtu.be/X8gBHQ-7xog)**
 
 At the end, *The Morning Heckler* prints a review of the show, with your favourite joke.
 
